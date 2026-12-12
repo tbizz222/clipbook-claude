@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#9e2659">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clipbook">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Clipbook</title>
+<meta name="claude:search" content="Clipbook is a mobile couponing planner for seven drugstore, grocery and discount stores. You browse weekly deals grouped by brand, item type and size, compare unit prices, plan reward-rolling transactions, track budgets, rewards and purchase history, and upload weekly ad photos or PDFs for analysis. It looks like a soft rose and blush shopping notebook with a bottom tab bar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7f9,#1b1015);--card:light-dark(#fff,#26161e);--ink:light-dark(#2d1621,#f8e9ef);--mute:light-dark(#7d5a68,#c9a7b5);--line:light-dark(#f1d5e0,#47293a);--berry:light-dark(#9e2659,#ec7fab);--band:light-dark(#9e2659,#4e1631);--blush:light-dark(#fde6ee,#3a1f2c);--acc:light-dark(#0c7a72,#62d6c8);--accbg:light-dark(#dff5f2,#12332f);--warn:light-dark(#a8540a,#f2b56b);--warnbg:light-dark(#fff1e0,#3a2614)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h2{font-size:28px}h3{font-size:20px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:var(--berry)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 22px calc(16px + env(safe-area-inset-left))}
+.hin{max-width:760px;margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand h1{font-size:34px}
+.wk{display:flex;background:rgb(255 255 255/.16);border-radius:999px;padding:3px}
+.wk button{border:0;background:none;color:#fff;padding:8px 14px;border-radius:999px;min-height:40px;font-weight:700;font-size:14px}
+.wk button[aria-pressed=true]{background:#fff;color:#9e2659}
+.sub{opacity:.9;font-size:14px;margin-top:6px}
+</style>
+<header><div class="hin">
+ <div class="brand"><h1>Clipbook</h1>
+  <div class="wk" role="group" aria-label="Deal week"><button id="wkCur" aria-pressed="true">This week</button><button id="wkNext" aria-pressed="false">Next week</button></div></div>
+ <div class="sub" id="hsub">Loading your book…</div>
+</div></header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+section.view{display:none}section.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.fig{background:var(--blush);border-radius:16px;padding:12px}
+.fig b{display:block;font-size:24px;font-family:"DM Serif Display",serif;font-weight:400}
+.fig span{font-size:13px;color:var(--mute)}
+.btn{border:0;border-radius:999px;background:var(--berry);color:light-dark(#fff,#2d1621);padding:10px 18px;min-height:44px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--berry);border:1.5px solid var(--berry)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.acc{background:var(--acc);color:light-dark(#fff,#0b2421)}
+.btn:disabled{opacity:.5}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;min-height:40px;font-weight:700;font-size:14px}
+.chip[aria-pressed=true]{background:var(--berry);border-color:var(--berry);color:light-dark(#fff,#2d1621)}
+.muted{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--blush);color:var(--berry)}
+.tag.ok{background:var(--accbg);color:var(--acc)}.tag.warn{background:var(--warnbg);color:var(--warn)}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px}
+label.f{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.empty{text-align:center;padding:26px 12px;color:var(--mute)}
+.note{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.okn{background:var(--accbg);color:var(--acc);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+</style>
+<main>
+
+<!-- HOME -->
+<section class="view" id="v-home">
+ <div class="figs">
+  <div class="fig"><b id="fBudget">–</b><span>Budget left this week</span></div>
+  <div class="fig"><b id="fRewards">–</b><span>Rewards on hand</span></div>
+  <div class="fig"><b id="fSaved">–</b><span>Saved this month</span></div>
+ </div>
+ <div class="card">
+  <div class="row"><h2 class="sp">Best buys for you</h2><button class="btn sm ghost" data-go="deals">All deals</button></div>
+  <p class="muted" id="bestSub">Lowest cost per unit among the items on your wanted list.</p>
+  <div id="bestList"></div>
+ </div>
+ <div class="card" id="dgTeaser"></div>
+ <div class="card">
+  <h3>Deal freshness</h3>
+  <div id="freshInfo" class="muted" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm ghost" data-go="migrate">Move my old data</button></div>
+ </div>
+</section>
+
+<!-- DEALS -->
+<style>
+.brandg{margin:0 0 16px}
+.brandg>h3{padding:4px 2px 8px;border-bottom:2px solid var(--line);margin-bottom:8px}
+.typeg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.typeg h4{margin:0 0 6px;font-size:15px;color:var(--berry);text-transform:capitalize}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.iname{font-weight:700}
+.prices{text-align:right}
+.was{text-decoration:line-through;color:var(--mute);font-size:13px}
+.pay{font-family:"DM Serif Display",serif;font-size:22px;line-height:1}
+.net{font-size:13px;color:var(--acc);font-weight:700}
+.meta{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px}
+.step button{border:0;background:none;width:40px;height:40px;font-size:20px;font-weight:700;color:var(--berry)}
+.step span{min-width:22px;text-align:center;font-weight:800}
+.cmp{margin:8px 0 4px;padding:10px;border-radius:12px;background:var(--blush)}
+.cmp .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.bar{height:12px;border-radius:6px;background:var(--berry);opacity:.75}
+.bar.best{background:var(--acc);opacity:1}
+.linkbtn{background:none;border:0;color:var(--berry);font-weight:700;padding:6px 0;min-height:36px;font-size:13px}
+</style>
+<section class="view" id="v-deals">
+ <div class="row" style="margin-bottom:10px"><h2 class="sp">Deals</h2><button class="btn sm" id="addDeal">Add a deal</button></div>
+ <div class="chips" id="storeChips" role="group" aria-label="Store"></div>
+ <div class="row" style="margin-bottom:12px">
+  <input type="search" id="q" placeholder="Search brand, item or size" aria-label="Search deals" style="flex:1 1 200px">
+  <label class="row muted" style="gap:6px"><input type="checkbox" id="onlyWant"> Only my wanted items</label>
+ </div>
+ <div id="dealList"></div>
+</section>
+
+<!-- PLAN -->
+<style>
+.tx{border-left:4px solid var(--berry);padding:10px 12px;margin:10px 0;background:var(--blush);border-radius:0 14px 14px 0}
+.tx h4{margin:0 0 4px}
+.tx ul{margin:4px 0;padding-left:18px;font-size:14px}
+.txn{display:flex;justify-content:space-between;font-size:14px}
+.big{font-family:"DM Serif Display",serif;font-size:30px}
+.scn{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+</style>
+<section class="view" id="v-plan">
+ <h2 style="margin-bottom:10px">Plan my trip</h2>
+ <div class="chips" id="planChips" role="group" aria-label="Store to plan"></div>
+ <div class="card">
+  <div class="row"><h3 class="sp">Cart</h3><button class="btn sm ghost" id="fillBudget">Fill to budget</button></div>
+  <div id="cartList" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:10px">
+   <label class="f" style="margin:0" for="rewOnHand">Rewards to start with</label>
+   <input type="number" id="rewOnHand" step="0.01" min="0" style="width:110px" inputmode="decimal">
+   <span class="muted" id="rewHint"></span>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="buildPlan">Build my plan</button><button class="btn ghost" id="saveCart">Save cart</button><button class="btn ghost" id="clearCart">Clear</button></div>
+ </div>
+ <div class="card" id="planOut" hidden></div>
+ <div class="card" id="dgCard"></div>
+ <p class="muted">Clipbook only plans. It never places orders or makes purchases.</p>
+</section>
+
+<!-- TRACK -->
+<style>
+.seg{display:flex;background:var(--blush);border-radius:999px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;min-height:40px;font-weight:700;color:var(--berry)}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgb(0 0 0/.08)}
+.brow{padding:10px 0;border-top:1px solid var(--line)}
+.brow:first-child{border-top:0}
+.track{height:10px;background:var(--blush);border-radius:5px;overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:var(--berry)}
+.track i.over{background:var(--warn)}
+.li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.li:first-child{border-top:0}
+</style>
+<section class="view" id="v-track">
+ <h2 style="margin-bottom:10px">Track</h2>
+ <div class="seg" role="group" aria-label="Tracking section"><button data-tk="budgets" aria-pressed="true">Budgets</button><button data-tk="rewards" aria-pressed="false">Rewards</button><button data-tk="history" aria-pressed="false">History</button></div>
+ <div id="tk-budgets" class="card"></div>
+ <div id="tk-rewards" class="card" hidden></div>
+ <div id="tk-history" class="card" hidden></div>
+</section>
+
+<!-- MORE -->
+<section class="view" id="v-more">
+ <h2 style="margin-bottom:12px">More</h2>
+ <div class="card"><button class="li" data-go="carts"><b class="sp">Saved carts</b><span class="muted" id="cartCount"></span></button>
+ <button class="li" data-go="prefs"><b class="sp">Shopping preferences</b><span class="muted">Wanted items, stores, rules</span></button>
+ <button class="li" data-go="migrate"><b class="sp">Move my old data</b><span class="muted">Import, backup, export</span></button></div>
+ <div class="card"><h3>Your records live on this phone</h3><p class="muted">Budgets, rewards, history and carts are saved on this device. Export a backup now and then (More → Move my old data → Export everything).</p></div>
+ <div class="card"><h3>About verification</h3><p class="muted">Clipbook finds deals online every morning, then checks each one on the retailer's own website. Only deals it confirms appear, marked <span class="tag ok">Verified</span> with the link it checked. Deals you add by hand show <span class="tag">Added by you</span>.</p></div>
+</section>
+
+<!-- UPLOAD -->
+<section class="view" id="v-upload">
+ <button class="linkbtn" data-go="more">‹ More</button>
+ <h2 style="margin-bottom:10px">Upload a weekly ad</h2>
+ <div class="card">
+  <p class="muted" style="margin-top:0">Add photos, screenshots or a PDF of a weekly ad. Claude reads every deal, then you choose which to save.</p>
+  <label class="f" for="upStore">Store</label><select id="upStore"></select>
+  <label class="f" for="upFile">Files</label><input type="file" id="upFile" accept="image/*,application/pdf" multiple>
+  <div class="row" style="margin-top:12px"><button class="btn" id="upGo">Analyze ad</button><span class="muted" id="upStatus"></span></div>
+ </div>
+ <div class="card" id="upOut" hidden></div>
+</section>
+
+<!-- CARTS -->
+<section class="view" id="v-carts">
+ <button class="linkbtn" data-go="more">‹ More</button>
+ <h2 style="margin-bottom:10px">Saved carts</h2>
+ <div class="card" id="cartsList"></div>
+</section>
+
+<!-- PREFS -->
+<section class="view" id="v-prefs">
+ <button class="linkbtn" data-go="more">‹ More</button>
+ <h2 style="margin-bottom:10px">Shopping preferences</h2>
+ <div class="card">
+  <div class="row"><h3 class="sp">Wanted items</h3><button class="btn sm" id="addWant">Add</button></div>
+  <p class="muted">Clipbook ranks deals and fills carts from this list.</p>
+  <div id="wantList"></div>
+ </div>
+ <div class="card"><h3>My stores</h3><div id="storePrefs" class="chips" style="flex-wrap:wrap;margin-top:8px"></div></div>
+ <div class="card"><h3>Shopping rules</h3>
+  <div class="grid2">
+   <div><label class="f" for="pTax">Sales tax %</label><input type="number" id="pTax" step="0.01" inputmode="decimal"></div>
+   <div><label class="f" for="pMaxQty">Max of one item</label><input type="number" id="pMaxQty" step="1" inputmode="numeric"></div>
+   <div><label class="f" for="pDgMin">DG Saturday: spend</label><input type="number" id="pDgMin" step="0.01" inputmode="decimal"></div>
+   <div><label class="f" for="pDgOff">DG Saturday: get off</label><input type="number" id="pDgOff" step="0.01" inputmode="decimal"></div>
+  </div>
+  <label class="f" for="pAvoid">Brands to skip</label><input type="text" id="pAvoid" placeholder="Comma separated">
+  <label class="row muted" style="margin-top:10px;gap:6px"><input type="checkbox" id="pDigital"> Only count digital coupons (no paper)</label>
+ </div>
+</section>
+
+<!-- MIGRATE -->
+<style>pre.code{background:var(--blush);padding:10px;border-radius:12px;font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:140px;overflow:auto}</style>
+<section class="view" id="v-migrate">
+ <button class="linkbtn" data-go="more">‹ More</button>
+ <h2 style="margin-bottom:10px">Move my old data</h2>
+ <div class="card">
+  <h3>1. Copy data out of the old Clipbook</h3>
+  <p class="muted">Pick whichever is easiest. Nothing here changes or deletes your old app.</p>
+  <ul class="muted" style="padding-left:18px">
+   <li>If the old app has an Export or Backup button, use it and paste or upload the file below.</li>
+   <li>Moving from the Claude version of Clipbook? There, tap More → Move my old data → Export everything, then paste or upload that file here.</li>
+   <li>Or, in Chrome on a computer, open the old app, then run this read-only copier from a bookmark. It copies the app's saved data to your clipboard.</li>
+  </ul>
+  <pre class="code" id="bmCode"></pre>
+  <button class="btn sm ghost" id="bmCopy">Copy copier code</button>
+ </div>
+ <div class="card">
+  <h3>2. Bring it in</h3>
+  <label class="f" for="impText">Paste exported data</label>
+  <textarea id="impText" rows="4" placeholder="Paste JSON, CSV or text here"></textarea>
+  <label class="f" for="impFile">Or upload a backup file</label>
+  <input type="file" id="impFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" multiple>
+  <div class="row" style="margin-top:12px"><button class="btn" id="impGo">Back up and preview</button><span class="muted" id="impStatus"></span></div>
+  <div id="impPreview"></div>
+ </div>
+ <div class="card"><h3>Backups and imports</h3><div id="impLog" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost sm" id="exportAll">Export everything</button></div></div>
+</section>
+
+</main>
+
+<!-- NAV + SHEET -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav .nin{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{border:0;background:none;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:700;color:var(--mute)}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button[aria-current=page]{color:var(--berry)}
+.scrim{position:fixed;inset:0;background:rgb(30 10 20/.45);z-index:10;display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:700;z-index:20;display:none;max-width:90vw}
+</style>
+<nav aria-label="Main"><div class="nin">
+ <button data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+ <button data-nav="deals"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Deals</button>
+ <button data-nav="plan"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Plan</button>
+ <button data-nav="track"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Track</button>
+ <button data-nav="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</div></nav>
+<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+// ---------- constants ----------
+const STORES=[
+ {k:'cvs',n:'CVS',rw:'ExtraBucks',same:false,ad:'https://www.cvs.com/weeklyad',s:'https://www.cvs.com/search?searchTerm='},
+ {k:'target',n:'Target',rw:'Target Circle gift card',same:false,ad:'https://www.target.com/weeklyad',s:'https://www.target.com/s?searchTerm='},
+ {k:'walgreens',n:'Walgreens',rw:'Walgreens Cash',same:true,ad:'https://www.walgreens.com/offers/offers.jsp',s:'https://www.walgreens.com/search/results.jsp?Ntt='},
+ {k:'meijer',n:'Meijer',rw:'mPerks rewards',same:false,ad:'https://www.meijer.com/shopping/weekly-ad.html',s:'https://www.meijer.com/shopping/search.html?text='},
+ {k:'dg',n:'Dollar General',rw:'DG Cash',same:false,ad:'https://www.dollargeneral.com/deals/weekly-ads',s:'https://www.dollargeneral.com/deals/coupons?q='},
+ {k:'jewel',n:'Jewel-Osco',rw:'Jewel rewards',same:false,ad:'https://www.jewelosco.com/weeklyad',s:'https://www.jewelosco.com/shop/search-results.html?q='},
+ {k:'walmart',n:'Walmart',rw:'Walmart Cash',same:false,ad:'https://www.walmart.com/shop/deals',s:'https://www.walmart.com/search?q='}];
+const SN=Object.fromEntries(STORES.map(s=>[s.k,s]));
+const UNITS={oz:['oz',1],'fl oz':['fl oz',1],floz:['fl oz',1],lb:['oz',16],g:['oz',.035274],kg:['oz',35.274],ml:['fl oz',.033814],l:['fl oz',33.814],ct:['ct',1],count:['ct',1],pk:['ct',1],pack:['ct',1],roll:['roll',1],rolls:['roll',1],sheets:['sheet',1],sheet:['sheet',1],load:['load',1],loads:['load',1],each:['ea',1],ea:['ea',1]};
+const DEF={budgets:{cvs:{w:30,m:120},target:{w:40,m:160},walgreens:{w:25,m:100},meijer:{w:60,m:240},dg:{w:25,m:100},jewel:{w:50,m:200},walmart:{w:50,m:200}},
+ prefs:{stores:STORES.map(s=>s.k),tax:10.25,maxQty:4,avoid:'',digitalOnly:true,dgMin:25,dgOff:5,wanted:[]},v:2};
+
+// ---------- helpers ----------
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.\-]/g,''));return isFinite(n)?n:null};
+const money=v=>v==null||!isFinite(v)?'–':(v<0?'-':'')+'$'+Math.abs(v).toFixed(2);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{if(!s)return null;const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fmtD=s=>{const d=typeof s==='string'?pd(s):s;return d?d.toLocaleDateString(undefined,{month:'short',day:'numeric'}):''};
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+const ls={get(k,d){try{const v=localStorage.getItem('clipbook2:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('clipbook2:'+k,JSON.stringify(v))}catch(e){}}};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+
+// ---------- state ----------
+const S={pub:ls.get('pub',[]),local:ls.get('deals',[]),hidden:ls.get('hidden',[]),deals:[],rewards:ls.get('rewards',[]),history:ls.get('history',[]),carts:ls.get('carts',[]),imports:ls.get('imports',[]),
+ settings:Object.assign(clone(DEF),ls.get('settings',{})),meta:ls.get('meta',{}),week:'cur',store:'all',planStore:ls.get('planStore','cvs'),
+ cart:ls.get('cart',{}),tk:'budgets',settingsReady:false,db:null,dbOk:false,sample:null,downloads:null};
+S.settings.prefs=Object.assign(clone(DEF.prefs),S.settings.prefs||{});
+S.settings.budgets=Object.assign(clone(DEF.budgets),S.settings.budgets||{});
+function mergeDeals(){const m=new Map();for(const d of S.pub)m.set(d.id,d);for(const d of S.local)m.set(d.id,d);S.deals=[...m.values()].filter(d=>!S.hidden.includes(d.id))}
+mergeDeals();
+async function loadPublished(){try{const [a,b]=await Promise.all([fetch('data/deals.json?t='+Date.now(),{cache:'no-store'}),fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})]);if(a.ok){const j=await a.json();S.pub=(Array.isArray(j)?j:j.deals||[]).filter(d=>d&&d.id);ls.set('pub',S.pub)}if(b.ok){S.meta=await b.json();ls.set('meta',S.meta)}S.pubOk=true}catch(e){S.pubOk=false}mergeDeals();render()}
+
+// ---------- persistence ----------
+const COLS=['deals','rewards','history','carts','imports'];
+async function initDb(){
+ let db=null;try{db=await window.claude?.use?.('db')}catch(e){}
+ if(!db){render();return}
+ S.db=db;
+ const timer=setTimeout(()=>{if(!S.dbOk)$('#hsub').textContent='Saved on this device. Cloud sync is slow to answer.'},10000);
+ for(const c of COLS){
+  db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));ls.set(c,S[c]);S.dbOk=true;clearTimeout(timer);render()},e=>console.warn(c,e));
+ }
+ db.doc('state/settings').onSnapshot(snap=>{
+  if(S.setDirty&&S.settingsReady)return;
+  if(snap.exists){const d=snap.data();S.settings=Object.assign(clone(DEF),clone(d));S.settings.prefs=Object.assign(clone(DEF.prefs),d.prefs||{});S.settings.budgets=Object.assign(clone(DEF.budgets),d.budgets||{});S.settingsReady=true}
+  else if(!snap.metadata?.fromCache){S.settingsReady=true}
+  ls.set('settings',S.settings);render()},e=>console.warn(e));
+ db.doc('meta/refresh').onSnapshot(snap=>{if(snap.exists){S.meta=snap.data();ls.set('meta',S.meta);render()}},()=>{});
+}
+const wq={};
+function putDoc(col,obj){
+ obj.id=obj.id||uid();
+ if(col==='deals'){const i=S.local.findIndex(x=>x.id===obj.id);if(i>=0)S.local[i]=obj;else S.local.push(obj);ls.set('deals',S.local);mergeDeals();return obj}
+ const arr=S[col];const i=arr.findIndex(x=>x.id===obj.id);if(i>=0)arr[i]=obj;else arr.push(obj);ls.set(col,arr);
+ if(S.db){const data=clone(obj);delete data.id;const p=col+'/'+obj.id;wq[p]=(wq[p]||Promise.resolve()).then(()=>S.db.doc(p).set(data)).catch(e=>{console.warn(e);toast('Could not sync — saved on this device')})}
+ return obj;
+}
+function delDoc(col,id){if(col==='deals'){S.local=S.local.filter(x=>x.id!==id);ls.set('deals',S.local);if(S.pub.some(x=>x.id===id)){S.hidden.push(id);ls.set('hidden',S.hidden)}mergeDeals();return}S[col]=S[col].filter(x=>x.id!==id);ls.set(col,S[col]);if(S.db)S.db.doc(col+'/'+id).delete().catch(e=>console.warn(e))}
+let setT;function saveSettings(){ls.set('settings',S.settings);if(!S.db)return;if(!S.settingsReady){toast('Still loading your saved settings — try again in a moment');return}clearTimeout(setT);S.setDirty=(S.setDirty||0)+1;setT=setTimeout(()=>S.db.doc('state/settings').set(clone(S.settings)).catch(e=>console.warn(e)).finally(()=>setTimeout(()=>{S.setDirty=0},1500)),400)}
+
+// ---------- deal math ----------
+function unitInfo(d){const u=UNITS[String(d.unit||'').toLowerCase().trim()];const sz=num(d.size);if(!u||!sz)return null;return{u:u[0],q:sz*u[1]}}
+function price(d){
+ const base=num(d.sale)??num(d.regular);
+ const cq=Math.max(1,num(d.couponQty)||1), cp=(num(d.coupon)||0)/cq;
+ let rp=0;const r=num(d.reward)||0;
+ if(r){if(num(d.rewardSpend)&&base)rp=Math.min(r,r*base/num(d.rewardSpend));else rp=r/Math.max(1,num(d.rewardQty)||1)}
+ if(base==null)return{base:null,pay:null,net:null,cp,rp};
+ const pay=Math.max(0,base-cp), net=Math.max(0,pay-rp);
+ const ui=unitInfo(d);
+ return{base,reg:num(d.regular),pay,net,cp,rp,unit:ui?ui.u:null,upay:ui?pay/ui.q:null,unet:ui?net/ui.q:null};
+}
+function weekOf(d){const t=today(),f=pd(d.validFrom),to=pd(d.validTo);if(to&&to<t)return'old';if(f&&f>t)return'next';return'cur'}
+function storeOn(k){return S.settings.prefs.stores.includes(k)}
+function avoidList(){return S.settings.prefs.avoid.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)}
+function wantMatch(d){
+ const w=S.settings.prefs.wanted||[];const hay=((d.brand||'')+' '+(d.type||'')+' '+(d.name||'')).toLowerCase();
+ return w.find(x=>{const b=(x.brand||'').toLowerCase().trim(),t=(x.type||'').toLowerCase().trim();if(!b&&!t)return false;return(!b||hay.includes(b))&&(!t||t.split(/\s*,\s*/).some(k=>hay.includes(k)))})}
+function visibleDeals(){
+ const av=avoidList();
+ return S.deals.filter(d=>storeOn(d.store)&&weekOf(d)===S.week&&!av.some(a=>(d.brand||'').toLowerCase().includes(a)))}
+function vtag(d){
+ if(d.source==='official')return`<span class="tag ok">Verified ${esc(fmtD(d.verifiedAt))}</span>`;
+ if(d.verifiedBy==='you')return`<span class="tag ok">You confirmed ${esc(fmtD(d.verifiedAt))}</span>`;
+ if(d.source==='upload')return'<span class="tag warn">From your ad</span>';
+ if(d.source==='import')return'<span class="tag">Imported</span>';
+ return'<span class="tag">Added by you</span>'}
+function srcLink(d){const u=safeUrl(d.sourceUrl);const st=SN[d.store];const q=encodeURIComponent(((d.brand||'')+' '+(d.name||d.type||'')).trim());
+ return(u?`<a href="${esc(u)}" target="_blank" rel="noopener">Source</a>`:'')+(st?` <a href="${esc(st.s+q)}" target="_blank" rel="noopener">Check on ${esc(st.n)}</a>`:'')}
+
+// ---------- routing ----------
+const VIEWS=['home','deals','plan','track','more','upload','carts','prefs','migrate'];
+const NAVOF={upload:'more',carts:'more',prefs:'more',migrate:'more'};
+function go(v){if(!VIEWS.includes(v))v='home';if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);show(v)}
+function show(v){$$('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.nav===(NAVOF[v]||v)));$$('nav button[aria-current]').forEach(b=>b.setAttribute('aria-current','page'));S.view=v;render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>show((location.hash||'#home').slice(1)));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go)}const n=e.target.closest('[data-nav]');if(n)go(n.dataset.nav)});
+
+// ---------- header ----------
+function weekRange(off){const t=today();const s=new Date(t);s.setDate(t.getDate()-t.getDay()+off*7);const e=new Date(s);e.setDate(s.getDate()+6);return[s,e]}
+function renderHeader(){
+ $('#wkCur').setAttribute('aria-pressed',S.week==='cur');$('#wkNext').setAttribute('aria-pressed',S.week==='next');
+ const[s,e]=weekRange(S.week==='cur'?0:1);
+ const n=visibleDeals().length;
+ $('#hsub').textContent=(S.week==='cur'?'This week':'Next week')+' · '+fmtD(s)+' – '+fmtD(e)+' · '+n+' deal'+(n===1?'':'s')+(S.meta?.lastRun?' · deals checked '+fmtD(S.meta.lastRun):'')+(S.pubOk===false?' · offline':'');
+}
+$('#wkCur').onclick=()=>{S.week='cur';render()};$('#wkNext').onclick=()=>{S.week='next';render()};
+
+// ---------- spending ----------
+function spent(store,days){const t=today();let from;if(days==='w'){from=weekRange(0)[0]}else{from=new Date(t.getFullYear(),t.getMonth(),1)}
+ return S.history.filter(h=>(!store||h.store===store)&&pd(h.date)&&pd(h.date)>=from).reduce((a,h)=>a+(num(h.oop)||0),0)}
+function rewardsAvail(store){const t=today();return S.rewards.filter(r=>r.status!=='used'&&(!store||r.store===store)&&!(pd(r.expires)&&pd(r.expires)<t))}
+
+// ---------- HOME ----------
+function renderHome(){
+ const B=S.settings.budgets;let wb=0;for(const s of STORES)if(storeOn(s.k))wb+=num(B[s.k]?.w)||0;
+ $('#fBudget').textContent=money(wb-spent(null,'w'));
+ $('#fRewards').textContent=money(rewardsAvail().reduce((a,r)=>a+(num(r.amount)||0),0));
+ const t=today(),m0=new Date(t.getFullYear(),t.getMonth(),1);
+ $('#fSaved').textContent=money(S.history.filter(h=>pd(h.date)>=m0).reduce((a,h)=>a+Math.max(0,(num(h.retail)||0)-(num(h.oop)||0)),0));
+ const want=S.settings.prefs.wanted||[];
+ let ds=visibleDeals().map(d=>({d,p:price(d),w:wantMatch(d)})).filter(x=>x.p.pay!=null);
+ if(want.length)ds=ds.filter(x=>x.w);
+ ds.sort((a,b)=>(a.p.unet??a.p.net/1)-(b.p.unet??b.p.net/1)||a.p.net-b.p.net);
+ $('#bestSub').textContent=want.length?'Lowest cost per unit among the items on your wanted list.':'Add wanted items in Preferences to personalize this list. Showing the lowest net prices.';
+ $('#bestList').innerHTML=ds.length?ds.slice(0,6).map(x=>itemRow(x.d,x.p)).join(''):`<div class="empty">No confirmed, priced deals for ${S.week==='cur'?'this':'next'} week yet. The daily check adds deals here only after it confirms them on the store's own website.</div>`;
+ $('#dgTeaser').innerHTML=dgTeaser();
+ const m=S.meta||{};
+ const cnt=k=>S.deals.filter(d=>d.store===k&&weekOf(d)!=='old').length;
+ $('#freshInfo').innerHTML=(m.lastRun?`Last check: <b>${esc(fmtD(m.lastRun))}</b>. `:'')+(m.found!=null?`Found <b>${esc(m.found)}</b> deals online, confirmed <b>${esc(m.verified??0)}</b> on the stores' own websites. Only confirmed deals are shown; the rest are rechecked nightly. `:'')+esc(m.note||'')+(m.lastRun?'':'Clipbook searches for deals online every morning and shows only the ones it confirms on the retailer\'s own website.')+(m.next?` Next check: ${esc(fmtD(m.next))}.`:'')+
+  `<div class="chips" style="margin-top:8px">${STORES.filter(s=>storeOn(s.k)).map(s=>`<span class="chip" style="cursor:default">${esc(s.n)} · ${cnt(s.k)}</span>`).join('')}</div>`;
+}
+
+// ---------- DEALS ----------
+function renderChips(el,cur,all,attr){el.innerHTML=(all?`<button class="chip" ${attr}="all" aria-pressed="${cur==='all'}">All stores</button>`:'')+STORES.filter(s=>storeOn(s.k)).map(s=>`<button class="chip" ${attr}="${s.k}" aria-pressed="${cur===s.k}">${esc(s.n)}</button>`).join('')}
+function itemRow(d,p,opts={}){
+ p=p||price(d);const q=S.cart[d.id]||0;const st=SN[d.store];
+ const priceHtml=p.pay==null?`<div class="pay" style="font-size:15px">Price needed</div><button class="linkbtn" data-edit="${esc(d.id)}">Add shelf price</button>`:
+  `${p.reg!=null&&p.reg>p.pay?`<div class="was">${money(p.reg)}</div>`:''}<div class="pay">${money(p.pay)}</div><div class="muted" style="font-size:12px">after digital coupon</div>${p.rp?`<div class="net">${money(p.net)} after rewards</div>`:''}`;
+ return`<div class="item"><div><div class="iname">${opts.brand===false?'':esc(d.brand||'')+' '}${esc(d.name||d.type||'')}</div>
+  <div class="muted">${esc([d.size&&(d.size+' '+(d.unit||'')),opts.store!==false&&st?st.n:''].filter(Boolean).join(' · '))}${p.upay!=null?` · ${money(p.upay)}/${esc(p.unit)}`:''}</div></div>
+  <div class="prices">${priceHtml}</div>
+  <div class="meta">${vtag(d)}${d.couponText?`<span class="tag">${esc(d.couponText)}</span>`:(p.cp?`<span class="tag">${money(p.cp)} digital coupon</span>`:'')}${d.rewardText?`<span class="tag ok">${esc(d.rewardText)}</span>`:''}${d.limit?`<span class="muted">Limit ${esc(d.limit)}</span>`:''}
+   ${d.validTo?`<span class="muted">Ends ${esc(fmtD(d.validTo))}</span>`:''}<span class="sp"></span>${srcLink(d)}
+   <button class="linkbtn" data-edit="${esc(d.id)}">Edit</button>
+   <span class="step"><button data-dec="${esc(d.id)}" aria-label="Remove one">−</button><span>${q}</span><button data-inc="${esc(d.id)}" aria-label="Add one">+</button></span></div></div>`;
+}
+function renderDeals(){
+ renderChips($('#storeChips'),S.store,true,'data-store');
+ const qv=$('#q').value.trim().toLowerCase(),ow=$('#onlyWant').checked;
+ let ds=visibleDeals().filter(d=>(S.store==='all'||d.store===S.store)&&(!qv||((d.brand||'')+' '+(d.type||'')+' '+(d.name||'')+' '+(d.size||'')+' '+(d.unit||'')).toLowerCase().includes(qv))&&(!ow||wantMatch(d)));
+ if(!ds.length){$('#dealList').innerHTML=`<div class="card empty">No confirmed ${S.week==='cur'?'current':'upcoming'} deals match yet.<br>New deals appear here once they're confirmed on the store's website.</div>`;return}
+ const tree={};for(const d of ds){const b=(d.brand||'Other brands').trim(),t=(d.type||'Other').trim().toLowerCase();((tree[b]=tree[b]||{})[t]=tree[b][t]||[]).push(d)}
+ $('#dealList').innerHTML=Object.keys(tree).sort((a,b)=>a.localeCompare(b)).map(b=>`<div class="brandg"><h3>${esc(b)}</h3>${Object.keys(tree[b]).sort().map(t=>{
+  const items=tree[b][t].map(d=>({d,p:price(d),ui:unitInfo(d)})).sort((x,y)=>(x.ui?.q||0)-(y.ui?.q||0));
+  return`<div class="typeg"><h4>${esc(t)}</h4>${cmpBars(items)}${items.map(x=>itemRow(x.d,x.p,{brand:false})).join('')}</div>`}).join('')}</div>`).join('');
+}
+function cmpBars(items){
+ const c=items.filter(x=>x.p.upay!=null);if(c.length<2)return'';
+ const byU={};for(const x of c)(byU[x.p.unit]=byU[x.p.unit]||[]).push(x);
+ return Object.entries(byU).filter(([,a])=>a.length>1).map(([u,a])=>{const mx=Math.max(...a.map(x=>x.p.unet));const mn=Math.min(...a.map(x=>x.p.unet));
+  return`<div class="cmp"><div class="muted" style="font-size:12px;font-weight:700">Size comparison · net cost per ${esc(u)}</div>${a.map(x=>`<div class="r"><span>${esc(x.d.size+' '+(x.d.unit||''))}${S.store==='all'?' · '+esc(SN[x.d.store]?.n||''):''}</span><div class="bar ${x.p.unet===mn?'best':''}" style="width:${Math.max(8,100*x.p.unet/mx)}%"></div><b style="text-align:right">${x.p.unet<0.005?'Free':money(x.p.unet)}${x.p.unet===mn?' ★':''}</b></div>`).join('')}</div>`}).join('');
+}
+document.addEventListener('click',e=>{
+ const s=e.target.closest('[data-store]');if(s){S.store=s.dataset.store;renderDeals()}
+ const inc=e.target.closest('[data-inc]'),dec=e.target.closest('[data-dec]');
+ if(inc||dec){const id=(inc||dec).dataset[inc?'inc':'dec'];const d=S.deals.find(x=>x.id===id);let q=(S.cart[id]||0)+(inc?1:-1);const lim=num(d?.limit)||S.settings.prefs.maxQty||99;if(q>lim){q=lim;toast('Limit reached for this item')}if(q<=0)delete S.cart[id];else S.cart[id]=q;if(d&&inc){S.planStore=d.store;ls.set('planStore',S.planStore)}ls.set('cart',S.cart);render()}
+ const ed=e.target.closest('[data-edit]');if(ed)editDeal(S.deals.find(x=>x.id===ed.dataset.edit));
+});
+$('#q').oninput=()=>renderDeals();$('#onlyWant').onchange=()=>renderDeals();
+$('#addDeal').onclick=()=>editDeal(null);
+
+// ---------- sheet ----------
+function openSheet(html,bind){$('#sheet').innerHTML=html;$('#scrim').classList.add('on');bind&&bind($('#sheet'));const f=$('#sheet').querySelector('input,select,textarea,button');f&&f.focus()}
+function closeSheet(){$('#scrim').classList.remove('on')}
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim'||e.target.closest('[data-close]'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const F=(id,lab,val,type='text',extra='')=>`<div><label class="f" for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(val??'')}" ${type==='number'?'step="0.01" inputmode="decimal"':''} ${extra}></div>`;
+const storeSel=(id,val)=>`<label class="f" for="${id}">Store</label><select id="${id}">${STORES.map(s=>`<option value="${s.k}" ${s.k===val?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`;
+function editDeal(d){
+ const n=!d;d=d?clone(d):{store:S.store!=='all'?S.store:'cvs',source:'manual',unit:'oz'};
+ openSheet(`<h3>${n?'Add a deal':'Edit deal'}</h3>${storeSel('eStore',d.store)}
+ <div class="grid2">${F('eBrand','Brand',d.brand)}${F('eType','Item type',d.type,'text','placeholder="e.g. toothpaste"')}</div>
+ ${F('eName','Product name',d.name)}
+ <div class="grid2">${F('eSize','Size',d.size,'number')}<div><label class="f" for="eUnit">Unit</label><select id="eUnit">${['oz','fl oz','lb','g','ml','ct','rolls','sheets','loads','each'].map(u=>`<option ${u===d.unit?'selected':''}>${u}</option>`).join('')}</select></div>
+ ${F('eReg','Regular price',d.regular,'number')}${F('eSale','Sale price',d.sale,'number')}
+ ${F('eCoupon','Digital coupon $',d.coupon,'number')}${F('eCq','Coupon needs qty',d.couponQty||1,'number')}
+ ${F('eRew','Store reward $',d.reward,'number')}${F('eRq','Reward needs qty',d.rewardQty||1,'number')}
+ ${F('eFrom','Starts',d.validFrom,'date')}${F('eTo','Ends',d.validTo,'date')}
+ ${F('eLimit','Limit',d.limit,'number')}${F('eSpend','Reward needs spend $',d.rewardSpend,'number')}</div>
+ ${F('eCt','Coupon wording',d.couponText)}${F('eRt','Reward wording',d.rewardText)}${F('eUrl','Source link (official site)',d.sourceUrl,'text','inputmode="url"')}
+ <label class="row muted" style="margin-top:10px;gap:6px"><input type="checkbox" id="eVer" ${d.verifiedBy==='you'||d.source==='official'?'checked':''} ${d.source==='official'?'disabled':''}> I checked this price on the retailer's official site</label>
+ <div class="row" style="margin-top:14px"><button class="btn" id="eSave">Save</button><button class="btn ghost" data-close>Cancel</button><span class="sp"></span>${n?'':'<button class="btn ghost sm" id="eDel">Delete</button>'}</div>`,sh=>{
+  sh.querySelector('#eSave').onclick=()=>{const v=id=>sh.querySelector('#'+id).value.trim();
+   Object.assign(d,{store:v('eStore'),brand:v('eBrand'),type:v('eType'),name:v('eName'),size:num(v('eSize')),unit:v('eUnit'),regular:num(v('eReg')),sale:num(v('eSale')),coupon:num(v('eCoupon')),couponQty:num(v('eCq'))||1,reward:num(v('eRew')),rewardQty:num(v('eRq'))||1,rewardSpend:num(v('eSpend')),validFrom:v('eFrom'),validTo:v('eTo'),limit:num(v('eLimit')),couponText:v('eCt'),rewardText:v('eRt'),sourceUrl:safeUrl(v('eUrl'))});
+   if(d.source!=='official'){if(sh.querySelector('#eVer').checked){if(d.verifiedBy!=='you'){d.verifiedBy='you';d.verifiedAt=ymd(today())}}else{delete d.verifiedBy}}
+   if(!d.brand&&!d.name&&!d.type){toast('Add a brand, item type or name');return}
+   putDoc('deals',d);closeSheet();render();toast('Deal saved')};
+  const del=sh.querySelector('#eDel');if(del)del.onclick=()=>{if(del.dataset.sure){delDoc('deals',d.id);delete S.cart[d.id];ls.set('cart',S.cart);closeSheet();render();toast('Deal deleted')}else{del.dataset.sure=1;del.textContent='Tap again to delete'}};
+ });
+}
+
+// ---------- PLAN ----------
+function cartItems(store){return Object.entries(S.cart).map(([id,q])=>({d:S.deals.find(x=>x.id===id),q})).filter(x=>x.d&&(!store||x.d.store===store))}
+function renderPlan(){
+ const stores=STORES.filter(s=>storeOn(s.k));if(!storeOn(S.planStore)&&stores[0])S.planStore=stores[0].k;
+ $('#planChips').innerHTML=stores.map(s=>{const c=cartItems(s.k).reduce((a,x)=>a+x.q,0);return`<button class="chip" data-pstore="${s.k}" aria-pressed="${S.planStore===s.k}">${esc(s.n)}${c?' · '+c:''}</button>`}).join('');
+ const its=cartItems(S.planStore);
+ $('#cartList').innerHTML=its.length?its.map(x=>itemRow(x.d,null,{store:false})).join(''):`<div class="empty">Nothing in your ${esc(SN[S.planStore]?.n||'')} cart yet. Tap + on any deal, or use Fill to budget.</div>`;
+ const av=rewardsAvail(S.planStore).reduce((a,r)=>a+(num(r.amount)||0),0);
+ if(document.activeElement!==$('#rewOnHand'))$('#rewOnHand').value=S.rewStart?.[S.planStore]??av.toFixed(2);
+ $('#rewHint').textContent=av?`${money(av)} in ${SN[S.planStore].rw} on file`:`No ${SN[S.planStore].rw} on file`;
+ if(S.lastPlan?.store!==S.planStore)$('#planOut').hidden=true;
+ $('#dgCard').innerHTML=dgCard();
+}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-pstore]');if(p){S.planStore=p.dataset.pstore;ls.set('planStore',S.planStore);renderPlan()}});
+$('#rewOnHand').oninput=e=>{S.rewStart=S.rewStart||{};S.rewStart[S.planStore]=e.target.value};
+
+// Reward-rolling optimizer
+function buildPlan(store,items,start){
+ const rule=SN[store];
+ // bundles: reward deals split into qty that trigger the reward; others are fillers
+ const bundles=[],fill=[];
+ for(const{d,q}of items){const p=price(d);if(p.pay==null)continue;const r=num(d.reward)||0;const rq=Math.max(1,num(d.rewardQty)||1);
+  if(r){let left=q;while(left>0){const k=Math.min(rq,left);const trig=k>=rq&&(!num(d.rewardSpend)||p.pay*k>=num(d.rewardSpend));bundles.push({d,k,cost:+(p.pay*k).toFixed(2),rew:trig?r:0,retail:(p.reg??p.base)*k});left-=k}}
+  else fill.push({d,k:q,cost:+(p.pay*q).toFixed(2),rew:0,retail:(p.reg??p.base)*q})}
+ let pool=[];if(start>0)pool.push({amt:+start,src:null});
+ const txs=[];let rem=bundles.slice();
+ const usable=(ids)=>pool.filter(r=>!(rule.same&&r.src&&ids.includes(r.src))).reduce((a,r)=>a+r.amt,0);
+ while(rem.length){
+  const P=usable([]);let best=null,score=-1e9;
+  for(const b of rem){const u=Math.min(usable([b.d.id]),b.cost);const s=P>0?u*10+b.rew-(b.cost-u)*.01:(b.rew/(b.cost||0.01))*100-b.cost*.01;if(s>score){score=s;best=b}}
+  rem=rem.filter(b=>b!==best);
+  const tx={items:[best]};
+  // add more bundles if pool exceeds subtotal (avoid wasting rewards)
+  let sub=best.cost;let ids=[best.d.id];
+  while(usable(ids)>sub&&rem.length){const add=rem.slice().sort((a,b)=>b.rew-a.rew)[0];rem=rem.filter(b=>b!==add);tx.items.push(add);sub+=add.cost;ids.push(add.d.id)}
+  txs.push(tx);
+  const earned=tx.items.reduce((a,b)=>a+b.rew,0);applyTx(tx,ids,sub);
+  if(earned)tx.items.forEach(b=>b.rew&&pool.push({amt:b.rew,src:b.d.id}));
+ }
+ function applyTx(tx,ids,sub){let need=sub,used=0;for(const r of pool){if(need<=0)break;if(rule.same&&r.src&&ids.includes(r.src))continue;const u=Math.min(r.amt,need);r.amt=+(r.amt-u).toFixed(2);need-=u;used+=u}pool=pool.filter(r=>r.amt>0.004);tx.sub=sub;tx.used=+used.toFixed(2)}
+ // fillers: put where rewards would otherwise sit unused, else final trip
+ if(fill.length){const left=pool.reduce((a,r)=>a+r.amt,0);const tx={items:fill};const sub=fill.reduce((a,b)=>a+b.cost,0);applyTx(tx,[],sub);txs.push(tx)}
+ const tax=(S.settings.prefs.tax||0)/100;
+ for(const t of txs){t.earn=t.items.reduce((a,b)=>a+b.rew,0);t.cash=Math.max(0,t.sub-t.used);t.taxEst=t.items.reduce((a,b)=>a+(b.retail||b.cost),0)*tax}
+ const sum=k=>txs.reduce((a,t)=>a+(t[k]||0),0);
+ const units=items.reduce((a,x)=>a+x.q,0);
+ return{store,txs,cash:sum('cash'),tax:sum('taxEst'),retail:txs.reduce((a,t)=>a+t.items.reduce((s,b)=>s+(b.retail||0),0),0),left:pool.reduce((a,r)=>a+r.amt,0),units,start:+start};
+}
+function renderPlanOut(P){
+ const el=$('#planOut');el.hidden=false;const rw=SN[P.store].rw;
+ el.innerHTML=`<div class="row"><div class="sp"><div class="muted">Out of pocket before tax</div><div class="big">${money(P.cash)}</div></div><div style="text-align:right"><div class="muted">${P.units} items worth</div><b>${money(P.retail)}</b><div class="muted">${money(P.left)} ${esc(rw)} left after</div></div></div>
+ <p class="muted">Estimated tax ${money(P.tax)} (many stores tax the pre-coupon price). ${SN[P.store].same?'Rewards from one deal are not used on that same deal.':''}</p>
+ ${P.txs.map((t,i)=>`<div class="tx"><h4>Transaction ${i+1}</h4><ul>${t.items.map(b=>`<li>${b.k} × ${esc((b.d.brand||'')+' '+(b.d.name||b.d.type||''))} — ${money(b.cost)}${b.rew?` <b style="color:var(--acc)">earns ${money(b.rew)}</b>`:''}</li>`).join('')}</ul>
+  <div class="txn"><span>Subtotal after coupons</span><b>${money(t.sub)}</b></div>${t.used?`<div class="txn"><span>Pay with ${esc(rw)}</span><b>−${money(t.used)}</b></div>`:''}<div class="txn"><span>Cash</span><b>${money(t.cash)}</b></div>${t.earn?`<div class="txn" style="color:var(--acc)"><span>Get back</span><b>${money(t.earn)} ${esc(rw)}</b></div>`:''}</div>`).join('')}
+ <div class="row" style="margin-top:10px"><button class="btn acc" id="markBought">I bought this — record it</button></div>`;
+ $('#markBought').onclick=()=>recordTrip(P);
+}
+$('#buildPlan').onclick=()=>{const its=cartItems(S.planStore);if(!its.length){toast('Add items to this cart first');return}
+ const miss=its.filter(x=>price(x.d).pay==null);if(miss.length)toast(miss.length+' item(s) skipped — add their shelf price');
+ S.lastPlan=buildPlan(S.planStore,its,num($('#rewOnHand').value)||0);renderPlanOut(S.lastPlan);$('#planOut').scrollIntoView({behavior:'smooth'})};
+$('#clearCart').onclick=()=>{for(const x of cartItems(S.planStore))delete S.cart[x.d.id];ls.set('cart',S.cart);$('#planOut').hidden=true;render()};
+$('#fillBudget').onclick=()=>{
+ const st=S.planStore,B=num(S.settings.budgets[st]?.w)||0;let left=B-spent(st,'w')-cartItems(st).reduce((a,x)=>a+(price(x.d).net||0)*x.q,0);
+ const want=S.settings.prefs.wanted||[];
+ const cands=visibleDeals().filter(d=>d.store===st&&price(d).net!=null&&(!want.length||wantMatch(d))).map(d=>({d,p:price(d),w:wantMatch(d)})).sort((a,b)=>(a.p.unet??a.p.net)-(b.p.unet??b.p.net));
+ if(!cands.length){toast(want.length?'No priced deals match your wanted list here':'No priced deals here yet');return}
+ let added=0,go2=true;
+ while(go2){go2=false;for(const c of cands){const lim=Math.min(num(c.d.limit)||99,S.settings.prefs.maxQty||99,c.w?.qty||99);const q=S.cart[c.d.id]||0;if(q<lim&&c.p.net<=left+1e-9){S.cart[c.d.id]=q+1;left-=c.p.net;added++;go2=true}}}
+ ls.set('cart',S.cart);render();toast(added?`Added ${added} item${added>1?'s':''} within your ${money(B)} budget`:'Your budget is already used up for this store');
+};
+function recordTrip(P){
+ const items=P.txs.flatMap(t=>t.items.map(b=>({name:((b.d.brand||'')+' '+(b.d.name||b.d.type||'')).trim(),qty:b.k,paid:b.cost,retail:b.retail})));
+ const used=P.txs.reduce((a,t)=>a+t.used,0),earned=P.txs.reduce((a,t)=>a+t.earn,0);
+ openSheet(`<h3>Record this trip</h3><p class="muted">Saves it to your history and updates rewards. Nothing is purchased.</p>
+ ${F('rDate','Date',ymd(today()),'date')}<div class="grid2">${F('rOop','Paid out of pocket',P.cash.toFixed(2),'number')}${F('rRet','Retail value',P.retail.toFixed(2),'number')}${F('rUsed','Rewards used',used.toFixed(2),'number')}${F('rEarn','Rewards earned',earned.toFixed(2),'number')}</div>${F('rExp','New rewards expire',ymd(new Date(Date.now()+28*864e5)),'date')}
+ <div class="row" style="margin-top:14px"><button class="btn" id="rSave">Save trip</button><button class="btn ghost" data-close>Cancel</button></div>`,sh=>{
+  sh.querySelector('#rSave').onclick=()=>{const v=id=>sh.querySelector('#'+id).value;
+   putDoc('history',{date:v('rDate'),store:P.store,items,oop:num(v('rOop')),retail:num(v('rRet')),rewardsUsed:num(v('rUsed')),rewardsEarned:num(v('rEarn'))});
+   let u=num(v('rUsed'))||0;for(const r of rewardsAvail(P.store).sort((a,b)=>(a.expires||'9').localeCompare(b.expires||'9'))){if(u<=0)break;const a=num(r.amount)||0;if(a<=u+0.004){putDoc('rewards',Object.assign(r,{status:'used'}));u-=a}else{putDoc('rewards',Object.assign(r,{amount:+(a-u).toFixed(2)}));u=0}}
+   const e=num(v('rEarn'));if(e)putDoc('rewards',{store:P.store,kind:SN[P.store].rw,amount:e,expires:v('rExp'),status:'available',note:'From planned trip'});
+   for(const x of cartItems(P.store))delete S.cart[x.d.id];ls.set('cart',S.cart);S.lastPlan=null;$('#planOut').hidden=true;closeSheet();render();toast('Trip recorded')}});
+}
+$('#saveCart').onclick=()=>{const its=cartItems(S.planStore);if(!its.length){toast('Cart is empty');return}
+ openSheet(`<h3>Save cart</h3>${F('cName','Name',SN[S.planStore].n+' · '+fmtD(today()))}<div class="row" style="margin-top:14px"><button class="btn" id="cSave">Save</button><button class="btn ghost" data-close>Cancel</button></div>`,sh=>{
+  sh.querySelector('#cSave').onclick=()=>{putDoc('carts',{name:sh.querySelector('#cName').value||'Cart',store:S.planStore,created:ymd(today()),items:its.map(x=>({dealId:x.d.id,qty:x.q,label:((x.d.brand||'')+' '+(x.d.name||x.d.type||'')).trim()}))});closeSheet();render();toast('Cart saved')}})};
+
+// ---------- Dollar General Saturday ----------
+function nextSat(){const t=today();const d=new Date(t);d.setDate(t.getDate()+((6-t.getDay()+7)%7));return d}
+function dgScenarios(){
+ const p=S.settings.prefs,min=num(p.dgMin)||25,off=num(p.dgOff)||5;const sat=nextSat();
+ const ds=S.deals.filter(d=>d.store==='dg'&&price(d).base!=null&&(()=>{const f=pd(d.validFrom),t=pd(d.validTo);return(!f||f<=sat)&&(!t||t>=sat)})()).map(d=>({d,p:price(d),w:wantMatch(d)}));
+ if(!ds.length)return{min,off,sat,list:[]};
+ const lim=x=>Math.min(num(x.d.limit)||99,p.maxQty||4);
+ // threshold measured on pre-coupon prices (store coupon applies before manufacturer coupons)
+ function make(name,pool,key){
+  pool=pool.slice().sort(key);const basket=new Map();let pre=0;
+  for(let pass=0;pass<6&&pre<min;pass++)for(const x of pool){if(pre>=min)break;const q=basket.get(x)||0;if(q<lim(x)){basket.set(x,q+1);pre+=x.p.base}}
+  if(pre<min)return null;
+  // trim overshoot: remove an item if still >= min
+  for(const x of [...basket.keys()].sort((a,b)=>b.p.base-a.p.base)){while((basket.get(x)||0)>0&&pre-x.p.base>=min){basket.set(x,basket.get(x)-1);pre-=x.p.base}}
+  const its=[...basket].filter(([,q])=>q>0).map(([x,q])=>({x,q}));
+  const coup=its.reduce((a,i)=>a+i.x.p.cp*i.q,0);const oop=Math.max(0,pre-off-coup);
+  return{name,its,pre,coup,oop,units:its.reduce((a,i)=>a+i.q,0)}}
+ const wanted=ds.filter(x=>x.w);
+ const L=[];
+ if(wanted.length)L.push(make('Only wanted items',wanted.concat(ds.filter(x=>!x.w)),(a,b)=>(!!b.w-!!a.w)||((a.p.unet??a.p.pay)-(b.p.unet??b.p.pay))));
+ L.push(make('Lowest out of pocket',ds,(a,b)=>(a.p.pay/a.p.base)-(b.p.pay/b.p.base)));
+ L.push(make('Most items for the money',ds,(a,b)=>a.p.pay-b.p.pay));
+ const seen=new Set();return{min,off,sat,list:L.filter(s=>s&&!seen.has(s.its.map(i=>i.x.d.id+i.q).join())&&seen.add(s.its.map(i=>i.x.d.id+i.q).join()))};
+}
+function dgTeaser(){if(!storeOn('dg'))return'<h3>Dollar General Saturday</h3><p class="muted">Turn on Dollar General in Preferences to see Saturday scenarios.</p>';const s=dgScenarios();const isToday=ymd(s.sat)===ymd(today());
+ return`<div class="row"><h3 class="sp">Dollar General Saturday</h3><span class="tag">${isToday?'Today':esc(fmtD(s.sat))}</span></div><p class="muted">${money(s.off)} off ${money(s.min)} with the Saturday digital coupon in the DG app. ${s.list.length?`Best scenario: <b>${money(Math.min(...s.list.map(x=>x.oop)))}</b> out of pocket.`:'Add Dollar General deals to build scenarios.'}</p><button class="btn sm ghost" data-go="plan">See scenarios</button>`}
+function dgCard(){if(!storeOn('dg'))return'';const s=dgScenarios();
+ return`<h3>Dollar General Saturday · ${esc(fmtD(s.sat))}</h3><p class="muted">Spend ${money(s.min)} before manufacturer coupons and take ${money(s.off)} off. Clip the Saturday coupon in the DG app first; edit the amounts in Preferences if this week's offer differs.</p>
+ ${s.list.length?s.list.map((x,i)=>`<div class="scn"><div class="row"><b class="sp">${esc(x.name)}</b><span class="big" style="font-size:22px">${money(x.oop)}</span></div>
+ <div class="muted">${x.units} items · ${money(x.pre)} before coupons · ${money(s.off)} Saturday coupon · ${money(x.coup)} digital coupons</div>
+ <ul style="font-size:14px;padding-left:18px;margin:6px 0">${x.its.map(i=>`<li>${i.q} × ${esc((i.x.d.brand||'')+' '+(i.x.d.name||i.x.d.type||''))} ${money(i.x.p.base)}</li>`).join('')}</ul>
+ <button class="btn sm ghost" data-dgload="${i}">Load into DG cart</button></div>`).join(''):'<div class="empty">No priced Dollar General deals for Saturday yet. Upload the DG ad or add deals.</div>'}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dgload]');if(!b)return;const sc=dgScenarios().list[+b.dataset.dgload];if(!sc)return;for(const x of cartItems('dg'))delete S.cart[x.d.id];for(const i of sc.its)S.cart[i.x.d.id]=i.q;S.planStore='dg';ls.set('cart',S.cart);render();toast('Scenario loaded into your DG cart')});
+
+// ---------- TRACK ----------
+$$('[data-tk]').forEach(b=>b.onclick=()=>{S.tk=b.dataset.tk;renderTrack()});
+function renderTrack(){
+ $$('[data-tk]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tk===S.tk));['budgets','rewards','history'].forEach(k=>$('#tk-'+k).hidden=k!==S.tk);
+ if(S.tk==='budgets'){const B=S.settings.budgets;let tw=0,tm=0,sw=0,sm=0;
+  $('#tk-budgets').innerHTML=`<p class="muted" style="margin-top:0">Tap an amount to change it. Spending comes from your recorded trips.</p>`+STORES.filter(s=>storeOn(s.k)).map(s=>{const b=B[s.k]||{w:0,m:0};const w=spent(s.k,'w'),m=spent(s.k,'m');tw+=num(b.w)||0;tm+=num(b.m)||0;sw+=w;sm+=m;const pw=b.w?Math.min(100,100*w/b.w):0;
+   return`<div class="brow"><div class="row"><b class="sp">${esc(s.n)}</b><label class="muted" style="font-size:13px">Week $<input type="number" data-bud="${s.k}" data-per="w" value="${esc(b.w)}" style="width:76px;display:inline-block;min-height:36px;padding:4px 8px" inputmode="decimal" aria-label="${esc(s.n)} weekly budget"></label><label class="muted" style="font-size:13px">Month $<input type="number" data-bud="${s.k}" data-per="m" value="${esc(b.m)}" style="width:84px;display:inline-block;min-height:36px;padding:4px 8px" inputmode="decimal" aria-label="${esc(s.n)} monthly budget"></label></div>
+   <div class="track"><i class="${w>b.w?'over':''}" style="width:${pw}%"></i></div><div class="muted" style="font-size:13px">${money(w)} of ${money(num(b.w))} this week · ${money(m)} of ${money(num(b.m))} this month</div></div>`}).join('')+
+   `<div class="brow"><div class="row"><b class="sp">All stores</b><b>${money(sw)} / ${money(tw)} week</b></div><div class="muted">${money(sm)} of ${money(tm)} this month</div></div>`;
+  $$('[data-bud]').forEach(i=>i.onchange=()=>{const k=i.dataset.bud;S.settings.budgets[k]=S.settings.budgets[k]||{w:0,m:0};S.settings.budgets[k][i.dataset.per]=num(i.value)||0;saveSettings();renderHome();toast('Budget updated')});
+ }
+ if(S.tk==='rewards'){const t=today();const rs=S.rewards.slice().sort((a,b)=>(a.status==='used')-(b.status==='used')||(a.expires||'9').localeCompare(b.expires||'9'));
+  const tot={};for(const r of rewardsAvail())tot[r.store]=(tot[r.store]||0)+(num(r.amount)||0);
+  $('#tk-rewards').innerHTML=`<div class="row"><h3 class="sp">Rewards</h3><button class="btn sm" id="addRew">Add reward</button></div>
+  <div class="chips" style="margin-top:8px">${Object.entries(tot).map(([k,v])=>`<span class="chip" style="cursor:default">${esc(SN[k]?.n||k)} ${money(v)}</span>`).join('')||'<span class="muted">No rewards on hand</span>'}</div>
+  ${rs.map(r=>{const exp=pd(r.expires);const soon=exp&&(exp-t)/864e5<=7&&exp>=t;const gone=exp&&exp<t;return`<button class="li" data-rew="${esc(r.id)}"><span class="sp"><b>${money(num(r.amount))}</b> ${esc(r.kind||SN[r.store]?.rw||'Reward')}<br><span class="muted">${esc(SN[r.store]?.n||r.store||'')}${r.expires?' · expires '+esc(fmtD(r.expires)):''}${r.note?' · '+esc(r.note):''}</span></span>${r.status==='used'?'<span class="tag">Used</span>':gone?'<span class="tag warn">Expired</span>':soon?'<span class="tag warn">Use soon</span>':'<span class="tag ok">Ready</span>'}</button>`}).join('')}`;
+  $('#addRew').onclick=()=>editReward(null);$$('[data-rew]').forEach(b=>b.onclick=()=>editReward(S.rewards.find(r=>r.id===b.dataset.rew)));
+ }
+ if(S.tk==='history'){const hs=S.history.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));const tot=hs.reduce((a,h)=>a+Math.max(0,(num(h.retail)||0)-(num(h.oop)||0)),0);
+  $('#tk-history').innerHTML=`<div class="row"><h3 class="sp">Purchase history</h3><button class="btn sm" id="addTrip">Add trip</button></div><p class="muted">${hs.length} trips · ${money(tot)} saved overall</p>
+  ${hs.map(h=>`<button class="li" data-trip="${esc(h.id)}"><span class="sp"><b>${esc(SN[h.store]?.n||h.store||'Store')}</b> · ${esc(fmtD(h.date))}<br><span class="muted">${(h.items||[]).length} items · retail ${money(num(h.retail))}</span></span><b>${money(num(h.oop))}</b></button>`).join('')||'<div class="empty">No trips recorded yet.</div>'}`;
+  $('#addTrip').onclick=()=>editTrip(null);$$('[data-trip]').forEach(b=>b.onclick=()=>editTrip(S.history.find(h=>h.id===b.dataset.trip)));
+ }
+}
+function editReward(r){const n=!r;r=r?clone(r):{store:S.planStore,status:'available'};
+ openSheet(`<h3>${n?'Add reward':'Edit reward'}</h3>${storeSel('wStore',r.store)}<div class="grid2">${F('wAmt','Amount $',r.amount,'number')}${F('wExp','Expires',r.expires,'date')}</div>${F('wKind','Type',r.kind||SN[r.store]?.rw)}${F('wNote','Note',r.note)}
+ <label class="f" for="wStat">Status</label><select id="wStat">${['available','used'].map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select>
+ <div class="row" style="margin-top:14px"><button class="btn" id="wSave">Save</button><button class="btn ghost" data-close>Cancel</button><span class="sp"></span>${n?'':'<button class="btn ghost sm" id="wDel">Delete</button>'}</div>`,sh=>{
+  sh.querySelector('#wSave').onclick=()=>{const v=id=>sh.querySelector('#'+id).value.trim();Object.assign(r,{store:v('wStore'),amount:num(v('wAmt')),expires:v('wExp'),kind:v('wKind'),note:v('wNote'),status:v('wStat')});if(!r.amount){toast('Enter an amount');return}putDoc('rewards',r);closeSheet();render();toast('Reward saved')};
+  const d=sh.querySelector('#wDel');if(d)d.onclick=()=>{if(d.dataset.sure){delDoc('rewards',r.id);closeSheet();render()}else{d.dataset.sure=1;d.textContent='Tap again to delete'}}})}
+function editTrip(h){const n=!h;h=h?clone(h):{store:S.planStore,date:ymd(today()),items:[]};
+ openSheet(`<h3>${n?'Add trip':'Edit trip'}</h3>${storeSel('hStore',h.store)}<div class="grid2">${F('hDate','Date',h.date,'date')}${F('hOop','Paid out of pocket',h.oop,'number')}${F('hRet','Retail value',h.retail,'number')}${F('hEarn','Rewards earned',h.rewardsEarned,'number')}</div>
+ <label class="f" for="hItems">Items (one per line: qty × name, price)</label><textarea id="hItems" rows="5">${esc((h.items||[]).map(i=>`${i.qty||1} × ${i.name||''}${i.paid!=null?', '+i.paid:''}`).join('\n'))}</textarea>
+ <div class="row" style="margin-top:14px"><button class="btn" id="hSave">Save</button><button class="btn ghost" data-close>Cancel</button><span class="sp"></span>${n?'':'<button class="btn ghost sm" id="hDel">Delete</button>'}</div>`,sh=>{
+  sh.querySelector('#hSave').onclick=()=>{const v=id=>sh.querySelector('#'+id).value.trim();
+   const items=v('hItems').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=/^(\d+)\s*[×x]\s*(.*?)(?:,\s*\$?([\d.]+))?$/.exec(l);return m?{qty:+m[1],name:m[2],paid:num(m[3])}:{qty:1,name:l}});
+   Object.assign(h,{store:v('hStore'),date:v('hDate'),oop:num(v('hOop')),retail:num(v('hRet')),rewardsEarned:num(v('hEarn')),items});putDoc('history',h);closeSheet();render();toast('Trip saved')};
+  const d=sh.querySelector('#hDel');if(d)d.onclick=()=>{if(d.dataset.sure){delDoc('history',h.id);closeSheet();render()}else{d.dataset.sure=1;d.textContent='Tap again to delete'}}})}
+
+// ---------- MORE: carts ----------
+function renderCarts(){$('#cartCount').textContent=S.carts.length?S.carts.length+' saved':'';
+ $('#cartsList').innerHTML=S.carts.length?S.carts.map(c=>`<div class="brow"><div class="row"><span class="sp"><b>${esc(c.name)}</b><br><span class="muted">${esc(SN[c.store]?.n||'')} · ${(c.items||[]).reduce((a,i)=>a+(i.qty||0),0)} items · saved ${esc(fmtD(c.created))}</span></span><button class="btn sm" data-cload="${esc(c.id)}">Load</button><button class="btn sm ghost" data-cdel="${esc(c.id)}">Delete</button></div>
+ <div class="muted" style="font-size:13px">${esc((c.items||[]).map(i=>i.qty+' × '+(i.label||'item')).join(', '))}</div></div>`).join(''):'<div class="empty">No saved carts yet. Build one in Plan and tap Save cart.</div>'}
+document.addEventListener('click',e=>{const l=e.target.closest('[data-cload]');if(l){const c=S.carts.find(x=>x.id===l.dataset.cload);let miss=0;for(const i of c.items||[]){if(S.deals.find(d=>d.id===i.dealId))S.cart[i.dealId]=i.qty;else miss++}S.planStore=c.store;ls.set('cart',S.cart);go('plan');toast(miss?miss+' item(s) no longer have a deal':'Cart loaded')}
+ const d=e.target.closest('[data-cdel]');if(d){if(d.dataset.sure){delDoc('carts',d.dataset.cdel);render()}else{d.dataset.sure=1;d.textContent='Tap again'}}});
+
+// ---------- MORE: prefs ----------
+function renderPrefs(){const p=S.settings.prefs;
+ $('#wantList').innerHTML=(p.wanted||[]).map((w,i)=>`<button class="li" data-want="${i}"><span class="sp"><b>${esc(w.brand||'Any brand')}</b> · ${esc(w.type||'')}<br><span class="muted">${w.qty?'Want up to '+esc(w.qty):''}${w.size?' · '+esc(w.size):''}${w.max?' · pay up to '+money(num(w.max)):''}</span></span><span class="tag">${esc(w.priority||'normal')}</span></button>`).join('')||'<div class="empty">Add the products you actually buy, like "Tide · laundry detergent".</div>';
+ $('#storePrefs').innerHTML=STORES.map(s=>`<button class="chip" data-sp="${s.k}" aria-pressed="${p.stores.includes(s.k)}">${esc(s.n)}</button>`).join('');
+ const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};set('#pTax',p.tax);set('#pMaxQty',p.maxQty);set('#pDgMin',p.dgMin);set('#pDgOff',p.dgOff);set('#pAvoid',p.avoid);$('#pDigital').checked=!!p.digitalOnly;
+}
+document.addEventListener('click',e=>{const s=e.target.closest('[data-sp]');if(s){const st=S.settings.prefs.stores;const k=s.dataset.sp;S.settings.prefs.stores=st.includes(k)?st.filter(x=>x!==k):st.concat(k);saveSettings();render()}
+ const w=e.target.closest('[data-want]');if(w)editWant(+w.dataset.want)});
+[['#pTax','tax',num],['#pMaxQty','maxQty',num],['#pDgMin','dgMin',num],['#pDgOff','dgOff',num],['#pAvoid','avoid',String]].forEach(([id,k,f])=>$(id).onchange=e=>{S.settings.prefs[k]=f(e.target.value);saveSettings();render()});
+$('#pDigital').onchange=e=>{S.settings.prefs.digitalOnly=e.target.checked;saveSettings()};
+$('#addWant').onclick=()=>editWant(-1);
+function editWant(i){const w=i>=0?clone(S.settings.prefs.wanted[i]):{priority:'normal'};
+ openSheet(`<h3>${i>=0?'Edit wanted item':'Add wanted item'}</h3><div class="grid2">${F('nBrand','Brand (optional)',w.brand)}${F('nType','Item type',w.type,'text','placeholder="toothpaste, body wash"')}${F('nQty','Most I want',w.qty,'number')}${F('nMax','Pay up to (each)',w.max,'number')}</div>${F('nSize','Size preference',w.size,'text','placeholder="e.g. 3 oz or larger"')}
+ <label class="f" for="nPri">Priority</label><select id="nPri">${['must have','normal','nice to have'].map(s=>`<option ${s===w.priority?'selected':''}>${s}</option>`).join('')}</select>
+ <div class="row" style="margin-top:14px"><button class="btn" id="nSave">Save</button><button class="btn ghost" data-close>Cancel</button><span class="sp"></span>${i>=0?'<button class="btn ghost sm" id="nDel">Remove</button>':''}</div>`,sh=>{
+  sh.querySelector('#nSave').onclick=()=>{const v=id=>sh.querySelector('#'+id).value.trim();Object.assign(w,{brand:v('nBrand'),type:v('nType'),qty:num(v('nQty')),max:num(v('nMax')),size:v('nSize'),priority:v('nPri')});if(!w.brand&&!w.type){toast('Add a brand or item type');return}
+   const L=S.settings.prefs.wanted=S.settings.prefs.wanted||[];if(i>=0)L[i]=w;else L.push(w);saveSettings();closeSheet();render()};
+  const d=sh.querySelector('#nDel');if(d)d.onclick=()=>{S.settings.prefs.wanted.splice(i,1);saveSettings();closeSheet();render()}})}
+
+// ---------- images / pdf ----------
+async function fileToImages(file,maxPages=6){
+ if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+  if(!window.pdfjsLib){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=()=>no(new Error('Could not load the PDF reader'));document.head.appendChild(s)});
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
+  for(let i=1;i<=Math.min(pdf.numPages,maxPages);i++){const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1});const sc=Math.min(2,1600/Math.max(vp.width,vp.height));const v2=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=v2.width;c.height=v2.height;await pg.render({canvasContext:c.getContext('2d'),viewport:v2}).promise;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
+  return out}
+ const bmp=await createImageBitmap(file);const sc=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ return[await new Promise(r=>c.toBlob(r,'image/jpeg',.85))]}
+async function getSample(){if(S.sample)return S.sample;try{S.sample=await window.claude?.use?.('sample')}catch(e){}return S.sample}
+
+// ---------- UPLOAD ----------
+function renderUpload(){const sel=$('#upStore');if(!sel.options.length)sel.innerHTML=STORES.map(s=>`<option value="${s.k}">${esc(s.n)}</option>`).join('')}
+$('#upGo').onclick=async()=>{
+ const files=[...$('#upFile').files];const st=$('#upStore').value;if(!files.length){toast('Choose a photo, screenshot or PDF');return}
+ const sample=await getSample();if(!sample){$('#upStatus').textContent='Ad analysis needs Clipbook opened in Claude while signed in.';return}
+ const btn=$('#upGo');btn.disabled=true;$('#upStatus').textContent='Preparing pages…';
+ try{
+  let imgs=[];for(const f of files){imgs=imgs.concat(await fileToImages(f));if(imgs.length>=8)break}imgs=imgs.slice(0,8);
+  let lim=null;try{lim=await sample.limits()}catch(e){}if(lim&&!lim.images)throw{message:'Image analysis is not available here.'};
+  $('#upStatus').textContent=`Reading ${imgs.length} page${imgs.length>1?'s':''}… this can take a minute`;
+  const coupons=S.deals.filter(d=>d.store===st&&d.coupon&&weekOf(d)!=='old').map(d=>({id:d.id,brand:d.brand,type:d.type,text:d.couponText})).slice(0,80);
+  const prompt=`You read US retail weekly ad images for ${SN[st].n}. Today is ${ymd(today())}. Extract EVERY advertised product deal you can read. Do not invent anything not visible. Return JSON only:
+{"validFrom":"YYYY-MM-DD or empty","validTo":"YYYY-MM-DD or empty","items":[{"brand":"","type":"generic item type, lowercase, e.g. toothpaste","name":"product as written","size":number or null,"unit":"oz|fl oz|lb|g|ml|ct|rolls|sheets|loads|each","regular":number or null,"sale":number or null (per-item price; for '2/$5' use 2.5),"coupon":number or null (digital or store coupon dollars),"couponQty":number (items needed for coupon, default 1),"couponText":"","reward":number or null (store rewards like ExtraBucks/Walgreens Cash/gift card dollars),"rewardQty":number (items needed),"rewardSpend":number or null (spend needed),"rewardText":"","limit":number or null,"matchCouponId":"id from KNOWN_COUPONS if this item matches one, else empty"}]}
+If the ad shows a size range or 'select varieties', use the smallest stated size. KNOWN_COUPONS=${JSON.stringify(coupons)}`;
+  const res=await sample.json(prompt,{images:imgs,modelTier:'complex'});
+  const items=(res?.items||[]).filter(x=>x&&(x.brand||x.name));
+  S.upload={store:st,validFrom:res?.validFrom||'',validTo:res?.validTo||'',items,files:files.map(f=>f.name)};
+  $('#upStatus').textContent='';renderUploadOut();
+ }catch(e){$('#upStatus').textContent=e?.code==='not_granted'?'Permission to ask Claude was declined.':e?.code==='rate_limited'?'Too many requests — try again in a few minutes.':'Could not read that ad: '+(e?.message||'unknown error')}
+ finally{btn.disabled=false}
+};
+function renderUploadOut(){const U=S.upload,el=$('#upOut');if(!U)return;el.hidden=false;const t=today();const def=weekRange(0);
+ el.innerHTML=`<h3>${U.items.length} deals found</h3><p class="muted">Untick anything that looks wrong, then save. Each saved deal links to the official ${esc(SN[U.store].n)} site so you can confirm it.</p>
+ <div class="grid2">${F('uFrom','Ad starts',U.validFrom||ymd(def[0]),'date')}${F('uTo','Ad ends',U.validTo||ymd(def[1]),'date')}</div>
+ <div style="margin-top:8px">${U.items.map((x,i)=>{const p=price(x);return`<label class="li" style="cursor:pointer"><input type="checkbox" data-ui="${i}" checked style="width:22px;height:22px"><span class="sp"><b>${esc(x.brand||'')} ${esc(x.name||x.type||'')}</b><br><span class="muted">${esc([x.size&&x.size+' '+(x.unit||''),x.couponText,x.rewardText].filter(Boolean).join(' · '))}</span></span><span style="text-align:right">${p.reg!=null&&p.pay!=null&&p.reg>p.pay?`<span class="was">${money(p.reg)}</span><br>`:''}<b>${money(p.pay)}</b></span></label>`}).join('')}</div>
+ <div class="row" style="margin-top:12px"><button class="btn" id="uSave">Save selected deals</button></div>`;
+ $('#uSave').onclick=()=>{const from=$('#uFrom').value,to=$('#uTo').value;let n=0;
+  $$('[data-ui]').forEach(c=>{if(!c.checked)return;const x=U.items[+c.dataset.ui];const known=x.matchCouponId&&S.deals.find(d=>d.id===x.matchCouponId);
+   if(known&&!num(known.sale)&&!num(known.regular)){putDoc('deals',Object.assign(known,{sale:num(x.sale),regular:num(x.regular),size:known.size??num(x.size),unit:known.unit||x.unit,reward:known.reward??num(x.reward),rewardQty:known.rewardQty||num(x.rewardQty)||1,rewardText:known.rewardText||x.rewardText||'',priceFrom:'upload'}));n++;return}
+   putDoc('deals',{store:U.store,brand:x.brand||'',type:(x.type||'').toLowerCase(),name:x.name||'',size:num(x.size),unit:x.unit||'',regular:num(x.regular),sale:num(x.sale),coupon:num(x.coupon),couponQty:num(x.couponQty)||1,couponText:x.couponText||'',reward:num(x.reward),rewardQty:num(x.rewardQty)||1,rewardSpend:num(x.rewardSpend),rewardText:x.rewardText||'',limit:num(x.limit),validFrom:from,validTo:to,source:'upload',sourceUrl:SN[U.store].ad,uploadedAt:ymd(t)});n++});
+  S.upload=null;el.hidden=true;$('#upFile').value='';toast(`Saved ${n} deals`);S.store=U.store;S.week=weekOf({validFrom:from,validTo:to})==='next'?'next':'cur';go('deals')};
+}
+
+// ---------- MIGRATE ----------
+const BOOK=`javascript:(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}const t=JSON.stringify({clipbookExport:1,from:location.href,at:new Date().toISOString(),localStorage:o});navigator.clipboard.writeText(t).then(()=>alert('Clipbook data copied ('+t.length+' characters). Paste it into the new Clipbook.'),()=>prompt('Copy all of this:',t))})()`;
+$('#bmCode').textContent=BOOK;
+$('#bmCopy').onclick=async()=>{try{await navigator.clipboard.writeText(BOOK);toast('Copied')}catch(e){toast('Select the code and copy it')}};
+function deepParse(v,depth=0){if(depth>4)return v;if(typeof v==='string'){const s=v.trim();if(/^[\[{]/.test(s)){try{return deepParse(JSON.parse(s),depth+1)}catch(e){}}return v}
+ if(Array.isArray(v))return v.map(x=>deepParse(x,depth+1));if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=deepParse(v[k],depth+1);return o}return v}
+function csvParse(t){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c);rows.push(r)}
+ const h=rows.shift()||[];return rows.filter(x=>x.some(Boolean)).map(x=>Object.fromEntries(h.map((k,i)=>[k.trim(),x[i]])))}
+const pick=(o,...ks)=>{for(const k of Object.keys(o||{}))for(const want of ks)if(k.toLowerCase().replace(/[^a-z]/g,'').includes(want))return o[k];return undefined};
+function storeKey(v){const s=String(v||'').toLowerCase();if(s.includes('cvs'))return'cvs';if(s.includes('target'))return'target';if(s.includes('walg'))return'walgreens';if(s.includes('meijer'))return'meijer';if(s.includes('dollar')||s==='dg')return'dg';if(s.includes('jewel'))return'jewel';if(s.includes('walm'))return'walmart';return null}
+function toYmd(v){if(!v)return'';if(typeof v==='number'){return ymd(new Date(v>1e12?v:v*1000))}const s=String(v);if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const d=new Date(s);return isNaN(d)?'':ymd(d)}
+function heuristicMap(data){
+ const out={history:[],rewards:[],carts:[],budgets:{},prefs:{},wanted:[]};
+ function walk(v,path){
+  if(Array.isArray(v)){const key=path.join('.').toLowerCase();const objs=v.filter(x=>x&&typeof x==='object'&&!Array.isArray(x));if(!objs.length){if(/want|wish|shopping.?list|favorite/.test(key))v.forEach(s=>typeof s==='string'&&out.wanted.push({type:s}));return}
+   if(/hist|purchase|trip|transaction|order|receipt|spend|expense/.test(key))objs.forEach(o=>out.history.push({date:toYmd(pick(o,'date','when','time','created')),store:storeKey(pick(o,'store','retailer','shop')),oop:num(pick(o,'oop','outofpocket','paid','total','spent','amount','cost')),retail:num(pick(o,'retail','value','original','before','regular')),items:(pick(o,'items','products','lines')||[]).map?.(i=>typeof i==='string'?{name:i,qty:1}:{name:pick(i,'name','title','product','item')||'',qty:num(pick(i,'qty','quantity','count'))||1,paid:num(pick(i,'paid','price','cost'))})||[],note:pick(o,'note','memo')||''}));
+   else if(/reward|extrabuck|bucks|cash|perk|gift/.test(key))objs.forEach(o=>out.rewards.push({store:storeKey(pick(o,'store','retailer'))||storeKey(key),amount:num(pick(o,'amount','value','balance')),expires:toYmd(pick(o,'expire','exp','until')),kind:pick(o,'type','kind','name')||'',status:/used|redeem/i.test(String(pick(o,'status','used','redeemed')))||pick(o,'used')===true?'used':'available',note:pick(o,'note','source','from')||''}));
+   else if(/cart|basket|list/.test(key)&&!/want|wish/.test(key))objs.forEach(o=>out.carts.push({name:pick(o,'name','title')||'Imported cart',store:storeKey(pick(o,'store')),created:toYmd(pick(o,'date','created'))||ymd(today()),items:(pick(o,'items','products')||[]).map?.(i=>({dealId:'',qty:num(pick(i,'qty','quantity'))||1,label:typeof i==='string'?i:pick(i,'name','title','product')||''}))||[]}));
+   else if(/want|wish|favorite|watch/.test(key))objs.forEach(o=>out.wanted.push({brand:pick(o,'brand')||'',type:pick(o,'type','item','name','product','category')||'',qty:num(pick(o,'qty','quantity','max')),priority:'normal'}));
+   else objs.forEach((o,i)=>walk(o,path.concat(i)));return}
+  if(v&&typeof v==='object'){const key=path.join('.').toLowerCase();
+   if(/budget/.test(key)||/budget/.test(Object.keys(v).join(' ').toLowerCase())){for(const k in v){const sk=storeKey(k);const val=v[k];if(sk){if(typeof val==='number'||typeof val==='string')(out.budgets[sk]=out.budgets[sk]||{}).w=num(val);else if(val&&typeof val==='object'){const w=num(val.w??pick(val,'week','weekly'));const m=num(val.m??pick(val,'month','monthly'));out.budgets[sk]=Object.assign(out.budgets[sk]||{},w!=null?{w}:{},m!=null?{m}:{});if(w==null&&m==null){const a=num(pick(val,'amount','limit','budget'));if(a!=null)out.budgets[sk].w=a}}}}}
+   if(/pref|setting/.test(key)){const t=num(pick(v,'tax'));if(t!=null)out.prefs.tax=t;const av=pick(v,'avoid','exclude','skip');if(av)out.prefs.avoid=Array.isArray(av)?av.join(', '):String(av);const st=pick(v,'stores','favoritestores');if(Array.isArray(st))out.prefs.stores=st.map(storeKey).filter(Boolean)}
+   for(const k in v)walk(v[k],path.concat(k))}}
+ walk(data,[]);
+ out.history=out.history.filter(h=>h.date||h.oop!=null);out.rewards=out.rewards.filter(r=>r.amount);
+ return out}
+const countOf0=m=>({history:m.history.length,rewards:m.rewards.length,carts:m.carts.length,budgets:Object.keys(m.budgets).length,wanted:m.wanted.length,prefs:Object.keys(m.prefs).length});
+const countOf=m=>countOf0(m);
+async function claudeMap(text,images){const sample=await getSample();if(!sample)throw{message:'This data wasn\'t recognized. Open the Claude version of Clipbook to import it with Claude reading it, then Export everything there and import that file here.'};
+ const p=`Convert this exported data from an older couponing app called Clipbook (or screenshots of it) into JSON with this exact shape. Stores must be one of: cvs,target,walgreens,meijer,dg,jewel,walmart. Dates YYYY-MM-DD. Only include records actually present; never invent.
+{"history":[{"date":"","store":"","oop":number,"retail":number|null,"items":[{"name":"","qty":1,"paid":number|null}],"note":""}],"rewards":[{"store":"","amount":number,"expires":"","kind":"","status":"available|used","note":""}],"carts":[{"name":"","store":"","created":"","items":[{"label":"","qty":1}]}],"budgets":{"cvs":{"w":number,"m":number}},"prefs":{"tax":number,"avoid":"","stores":[]},"wanted":[{"brand":"","type":"","qty":number|null,"priority":"normal"}]}
+DATA:\n${text.slice(0,60000)}`;
+ return sample.json(p,images&&images.length?{images,modelTier:'complex'}:{modelTier:'complex'})}
+async function saveRawBackup(id,raw,source){
+ const rec={id,at:new Date().toISOString(),source,size:raw.length,status:'backed up',counts:null};
+ if(S.db){const parts=[];for(let i=0;i<raw.length;i+=90000)parts.push(raw.slice(i,i+90000));
+  for(let i=0;i<parts.length;i++)await S.db.doc(`imports/${id}/parts/${i}`).set({n:i,text:parts[i]});rec.parts=parts.length}
+ else ls.set('raw:'+id,raw);
+ putDoc('imports',rec);return rec}
+$('#impGo').onclick=async()=>{
+ const btn=$('#impGo');btn.disabled=true;const st=$('#impStatus');st.textContent='Reading…';
+ try{
+  let text=$('#impText').value.trim();const files=[...$('#impFile').files];const imgs=[];const names=[];
+  for(const f of files){names.push(f.name);if(/^image\//.test(f.type)||/\.pdf$/i.test(f.name))imgs.push(...await fileToImages(f,4));else text+=(text?'\n\n':'')+await f.text()}
+  if(!text&&!imgs.length){toast('Paste data or choose files');return}
+  const id='imp_'+uid();st.textContent='Saving a backup copy first…';
+  const rec=await saveRawBackup(id,text||('[screenshots] '+names.join(', ')),names.join(', ')||'pasted text');
+  let data=null;if(text){try{data=deepParse(JSON.parse(text))}catch(e){if(/,/.test(text.split('\n')[0]||''))data={rows:csvParse(text)}}}
+  let m=null;
+  if(data&&data.app==='Clipbook'){const pr=Object.assign({},data.settings?.prefs||{});const wanted=pr.wanted||[];delete pr.wanted;m={history:data.history||[],rewards:data.rewards||[],carts:data.carts||[],budgets:data.settings?.budgets||{},prefs:pr,wanted};(data.deals||[]).filter(d=>d.source!=='official').forEach(d=>putDoc('deals',Object.assign({},d)))}
+  else m=data?heuristicMap(data):null;
+  if(data&&data.rows&&m&&!m.history.length){m.history=data.rows.map(o=>({date:toYmd(pick(o,'date')),store:storeKey(pick(o,'store','retailer')),oop:num(pick(o,'oop','paid','total','spent','amount')),retail:num(pick(o,'retail','value','regular')),items:[],note:pick(o,'item','note','product')||''})).filter(h=>h.date||h.oop!=null)}
+  const c=m?countOf(m):null;const found=c&&Object.values(c).some(Boolean);
+  if(imgs.length)throw{message:'Reading screenshots is only in the Claude version of Clipbook. Export a file there and import it here.'};
+  if(data&&data.app==='Clipbook'){}
+  else if(!found){st.textContent='Asking Claude to read it…';const r=await claudeMap(text||'(see screenshots)',imgs);m={history:r.history||[],rewards:r.rewards||[],carts:r.carts||[],budgets:r.budgets||{},prefs:r.prefs||{},wanted:r.wanted||[]};m.history.forEach(h=>h.store=storeKey(h.store)||h.store);m.rewards.forEach(x=>x.store=storeKey(x.store)||x.store)}
+  S.pending={id,m};putDoc('imports',Object.assign(rec,{counts:countOf(m),status:'previewed'}));st.textContent='';renderImpPreview();
+ }catch(e){st.textContent='Import stopped: '+(e?.message||e)}finally{btn.disabled=false}
+};
+function renderImpPreview(){const P=S.pending;const el=$('#impPreview');if(!P){el.innerHTML='';return}const c=countOf(P.m);
+ el.innerHTML=`<div class="okn" style="margin-top:12px">Backup saved. Found ${c.history} trips, ${c.rewards} rewards, ${c.carts} carts, ${c.budgets} store budgets, ${c.wanted} wanted items${c.prefs?', and preferences':''}.</div>
+ ${P.m.history.slice(0,4).map(h=>`<div class="muted" style="font-size:13px">${esc(h.date)} · ${esc(SN[h.store]?.n||h.store||'?')} · ${money(num(h.oop))}</div>`).join('')}
+ <div class="row" style="margin-top:10px"><button class="btn acc" id="impApply">Import into new Clipbook</button><button class="btn ghost" id="impCancel">Not now</button></div>`;
+ $('#impCancel').onclick=()=>{S.pending=null;renderImpPreview()};
+ $('#impApply').onclick=()=>applyImport()}
+function applyImport(){const{id,m}=S.pending;
+ m.history.forEach(h=>putDoc('history',Object.assign({},h,{id:undefined,importId:id})));
+ m.rewards.forEach(r=>putDoc('rewards',Object.assign({status:'available'},r,{id:undefined,importId:id})));
+ m.carts.forEach(c=>putDoc('carts',Object.assign({},c,{id:undefined,importId:id})));
+ const prevSettings=clone(S.settings);
+ for(const k in m.budgets)S.settings.budgets[k]=Object.assign(S.settings.budgets[k]||{w:0,m:0},m.budgets[k]);
+ Object.assign(S.settings.prefs,m.prefs||{});
+ const W=S.settings.prefs.wanted=S.settings.prefs.wanted||[];for(const w of m.wanted)if(!W.some(x=>(x.brand||'')===(w.brand||'')&&(x.type||'')===(w.type||'')))W.push(w);
+ saveSettings();
+ const rec=S.imports.find(x=>x.id===id);const expect=countOf(m);
+ const got={history:S.history.filter(x=>x.importId===id).length,rewards:S.rewards.filter(x=>x.importId===id).length,carts:S.carts.filter(x=>x.importId===id).length};
+ putDoc('imports',Object.assign(rec,{status:(got.history===expect.history&&got.rewards===expect.rewards&&got.carts===expect.carts)?'imported and verified':'imported — counts differ',applied:ymd(today()),got,prevSettings}));
+ S.pending=null;renderImpPreview();render();toast('Imported. Your backup copy is kept.')}
+function renderImpLog(){const L=S.imports.slice().sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+ $('#impLog').innerHTML=L.length?L.map(r=>`<div class="brow"><div class="row"><span class="sp"><b>${esc(fmtD((r.at||'').slice(0,10)))}</b> · ${esc(r.source||'')}<br><span class="muted">${esc(r.status||'')}${r.got?` · ${r.got.history} trips, ${r.got.rewards} rewards, ${r.got.carts} carts`:''}</span></span>${r.applied?`<button class="btn sm ghost" data-undo="${esc(r.id)}">Undo import</button>`:''}</div></div>`).join(''):'<p class="muted">No imports yet. Every import keeps an untouched backup copy here.</p>'}
+document.addEventListener('click',e=>{const u=e.target.closest('[data-undo]');if(!u)return;if(!u.dataset.sure){u.dataset.sure=1;u.textContent='Tap again to undo';return}const id=u.dataset.undo;
+ for(const c of['history','rewards','carts'])S[c].filter(x=>x.importId===id).forEach(x=>delDoc(c,x.id));
+ const rec=S.imports.find(x=>x.id===id);if(rec?.prevSettings){S.settings=rec.prevSettings;saveSettings()}putDoc('imports',Object.assign(rec,{applied:null,got:null,prevSettings:null,status:'undone — backup kept'}));render();toast('Import undone')});
+$('#exportAll').onclick=async()=>{const data=JSON.stringify({app:'Clipbook',version:2,exported:new Date().toISOString(),settings:S.settings,deals:S.deals,rewards:S.rewards,history:S.history,carts:S.carts},null,1);
+ const fname='clipbook-backup-'+ymd(today())+'.json';
+ try{const f=new File([data],fname,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Clipbook backup'});toast('Backup ready');return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup downloaded');return}catch(e){}
+ try{await navigator.clipboard.writeText(data);toast('Backup copied to clipboard')}catch(e){openSheet(`<h3>Your backup</h3><p class="muted">Select all and copy.</p><textarea rows="10" readonly>${esc(data)}</textarea><button class="btn ghost" data-close style="margin-top:10px">Done</button>`)}};
+
+// ---------- render ----------
+function render(){renderHeader();const v=S.view;
+ if(v==='home')renderHome();if(v==='deals')renderDeals();if(v==='plan')renderPlan();if(v==='track')renderTrack();if(v==='upload')renderUpload();if(v==='carts'||v==='more')renderCarts();if(v==='prefs')renderPrefs();if(v==='migrate'){renderImpLog();renderImpPreview()}}
+show((location.hash||'#home').slice(1));
+loadPublished();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadPublished()});
+try{navigator.storage?.persist?.()}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
